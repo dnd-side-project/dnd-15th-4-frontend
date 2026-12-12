@@ -11,6 +11,7 @@ import {
   useMap,
 } from "@vis.gl/react-google-maps";
 
+import { useGoogleMapsAuthFailure } from "@/hooks/map/useGoogleMapsAuthFailure";
 import { cn } from "@/lib/utils";
 
 const DEMO_MAP_ID = "DEMO_MAP_ID";
@@ -92,7 +93,11 @@ interface MapLoadGuardProps {
 
 const MapLoadGuard = ({ className, children }: MapLoadGuardProps) => {
   const status = useApiLoadingStatus();
+  const hasAuthFailed = useGoogleMapsAuthFailure();
+  // AUTH_FAILURE 는 현재 라이브러리 버전이 설정하지 않지만, 추후 버전이 이를
+  // 설정하면서 gm_authFailure 핸들러를 덮어쓰는 경우에 대비해 함께 확인합니다.
   const hasFailed =
+    hasAuthFailed ||
     status === APILoadingStatus.AUTH_FAILURE ||
     status === APILoadingStatus.FAILED;
 
