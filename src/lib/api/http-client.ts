@@ -10,6 +10,8 @@ type QueryParams = Record<string, string | number | boolean | undefined | null>;
 interface RequestOptions extends Omit<RequestInit, "body"> {
   params?: QueryParams;
   body?: unknown;
+  // 401 응답 시 토큰을 재발급하고 재시도하는 기본 동작을 건너뜁니다.
+  skipAuthRetry?: boolean;
 }
 
 const buildQueryString = (params?: QueryParams) => {
@@ -97,11 +99,13 @@ const tryReissue = (): Promise<boolean> => {
 
 async function requestWithAuthRetry<T>(
   path: string,
-  options?: RequestOptions
+  { skipAuthRetry, ...options }: RequestOptions = {}
 ): Promise<T> {
   try {
     return await request<T>(path, options);
   } catch (error) {
+    if (skipAuthRetry) throw error;
+
     const isExpiredToken =
       error instanceof HttpError &&
       error.status === 401 &&
