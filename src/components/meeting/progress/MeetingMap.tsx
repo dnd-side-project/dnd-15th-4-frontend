@@ -3,8 +3,15 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 
-import { APIProvider, Map, useMap } from "@vis.gl/react-google-maps";
+import {
+  APILoadingStatus,
+  APIProvider,
+  Map,
+  useApiLoadingStatus,
+  useMap,
+} from "@vis.gl/react-google-maps";
 
+import { useGoogleMapsAuthFailure } from "@/hooks/map/useGoogleMapsAuthFailure";
 import { cn } from "@/lib/utils";
 
 const DEMO_MAP_ID = "DEMO_MAP_ID";
@@ -68,6 +75,37 @@ const MapFocusController = ({ location }: MapFocusControllerProps) => {
   return null;
 };
 
+const MapFallback = ({ className }: { className?: string }) => (
+  <div
+    className={cn(
+      "bg-bg-gray flex size-full items-center justify-center",
+      className
+    )}
+  >
+    <p className="body3 text-disable">지도를 불러오지 못했어요</p>
+  </div>
+);
+
+interface MapLoadGuardProps {
+  className?: string;
+  children: ReactNode;
+}
+
+const MapLoadGuard = ({ className, children }: MapLoadGuardProps) => {
+  const status = useApiLoadingStatus();
+  const hasAuthFailed = useGoogleMapsAuthFailure();
+  // AUTH_FAILURE 는 현재 라이브러리 버전이 설정하지 않지만, 추후 버전이 이를
+  // 설정하면서 gm_authFailure 핸들러를 덮어쓰는 경우에 대비해 함께 확인합니다.
+  const hasFailed =
+    hasAuthFailed ||
+    status === APILoadingStatus.AUTH_FAILURE ||
+    status === APILoadingStatus.FAILED;
+
+  if (hasFailed) return <MapFallback className={className} />;
+
+  return <>{children}</>;
+};
+
 export const MeetingMap = ({
   center,
   zoom = 15,
@@ -77,21 +115,23 @@ export const MeetingMap = ({
 }: MeetingMapProps) => {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
-  if (!apiKey) return null;
+  if (!apiKey) return <MapFallback className={className} />;
 
   return (
     <APIProvider apiKey={apiKey}>
-      <Map
-        mapId={DEMO_MAP_ID}
-        defaultCenter={center}
-        defaultZoom={zoom}
-        disableDefaultUI
-        gestureHandling="greedy"
-        className={cn("size-full", className)}
-      >
-        <MapFocusController location={focusLocation} />
-        {children}
-      </Map>
+      <MapLoadGuard className={className}>
+        <Map
+          mapId={DEMO_MAP_ID}
+          defaultCenter={center}
+          defaultZoom={zoom}
+          disableDefaultUI
+          gestureHandling="greedy"
+          className={cn("size-full", className)}
+        >
+          <MapFocusController location={focusLocation} />
+          {children}
+        </Map>
+      </MapLoadGuard>
     </APIProvider>
   );
 };
