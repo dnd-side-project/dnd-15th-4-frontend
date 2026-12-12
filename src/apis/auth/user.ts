@@ -3,8 +3,14 @@ import type { ApiResult } from "@/types/api";
 import type { UserDto } from "@/types/auth";
 import type { NotificationSettings } from "@/types/user";
 
-export const fetchCurrentUser = async (): Promise<UserDto> => {
-  const result = await api.get<ApiResult<UserDto>>("/users/me");
+interface FetchCurrentUserOptions {
+  skipAuthRetry?: boolean;
+}
+
+export const fetchCurrentUser = async (
+  options?: FetchCurrentUserOptions
+): Promise<UserDto> => {
+  const result = await api.get<ApiResult<UserDto>>("/users/me", options);
   return result.data;
 };
 

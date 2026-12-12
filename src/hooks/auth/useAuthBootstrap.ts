@@ -39,7 +39,7 @@ export const useAuthBootstrap = () => {
       if (DEV_ACCESS_TOKEN) {
         try {
           useAuthStore.getState().setAccessToken(DEV_ACCESS_TOKEN);
-          const user = await fetchCurrentUser();
+          const user = await fetchCurrentUser({ skipAuthRetry: true });
           return { user, accessToken: DEV_ACCESS_TOKEN };
         } catch {
           console.warn(
